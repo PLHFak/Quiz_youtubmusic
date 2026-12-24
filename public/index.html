@@ -71,6 +71,9 @@ a.yt{display:grid;place-items:center;min-height:52px;border-radius:16px;border:2
 .rank button{background:var(--card);border-radius:12px;width:44px;height:44px;font-size:24px;font-weight:700;line-height:1}
 dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:92dvh;margin:auto;padding:22px 18px;outline:2px solid var(--line)}
 dialog::backdrop{background:#04100ccc}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#sd ol{padding-left:24px;margin:14px 0 18px}#sd li{margin:9px 0;padding-left:4px}
+#sd .stack{display:grid;gap:9px}#sd a{display:grid;place-items:center;text-decoration:none;color:inherit}
 #hz{margin-top:12px}
 .hb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .hb button{border:2px solid var(--line);background:none;border-radius:14px;min-height:48px;font-weight:700}
@@ -91,7 +94,7 @@ dialog::backdrop{background:#04100ccc}
 </style></head><body><main>
 <audio id="au" playsinline preload="auto"></audio>
 <section id="home">
-  <h1>Quiz musical</h1><p class="dim" style="margin-top:6px">Écoutez, devinez, comptez les points.</p>
+  <div class="hd"><h1>Quiz musical</h1><button class="chip" id="snd">Son</button></div><p class="dim" style="margin-top:6px">Écoutez, devinez, comptez les points.</p>
   <h2>Décennies <span id="dl"></span></h2><div class="chips" id="dec"></div>
   <h2>Styles <span id="sl"></span></h2><div class="chips" id="sty"></div>
   <h2>Difficulté <span id="ll"></span></h2><div class="levels" id="lev"></div>
@@ -116,6 +119,7 @@ dialog::backdrop{background:#04100ccc}
 </section>
 </main>
 <dialog id="dlg" aria-label="Scores des joueurs"><h1>Premier à 15</h1><ul class="rank" id="rk2"></ul><button class="go" id="ok">Fermer</button><button class="alt" id="zero" style="margin-top:9px">Remettre à zéro</button></dialog>
+<dialog id="sd" aria-labelledby="sdt"><h1 id="sdt">Baffles Bluetooth</h1><ol id="sdl"></ol><div class="stack"><button class="go" id="test">Tester le son</button><button class="alt" id="pick" hidden>Choisir le haut-parleur</button><a class="alt mac" href="x-apple.systempreferences:com.apple.BluetoothSettings" hidden>Ouvrir les réglages Bluetooth</a><a class="alt mac" href="x-apple.systempreferences:com.apple.Sound-Settings.extension" hidden>Ouvrir les réglages du son</a><button class="alt" id="sdc">Fermer</button></div></dialog>
 <dialog id="win" aria-labelledby="winn"><p style="margin:0">Victoire !</p><p id="winn"></p><p id="wins"></p><button class="go" id="wnew">Nouvelle manche à zéro</button><button class="alt" id="wgo" style="margin-top:9px">Continuer à jouer</button></dialog>
 <canvas id="conf" hidden></canvas><script>
 const $=i=>document.getElementById(i),au=$('au');
@@ -143,6 +147,15 @@ function found(){$('pl').replaceChildren(...PL.map(n=>{const b=document.createEl
 let sure=0;const zero=()=>{for(const n of PL)P[n]=0;store.set('points',P);store.set('gagnant',null);for(const b of $('pl').children)b.setAttribute('aria-pressed',false);ranks()};
 const unsure=()=>{clearTimeout(sure);sure=0;$('zero').textContent='Remettre à zéro'};
 $('see').onclick=$('pts').onclick=()=>{unsure();ranks();$('dlg').showModal()};$('ok').onclick=()=>$('dlg').close();
+// Une page web ne peut pas appairer un haut-parleur : on ouvre le bon réglage du système, qui transporte musique, jingles et voix.
+const IOS=/iPhone|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,MAC=!IOS&&/Mac/.test(navigator.platform);
+const STEP=IOS?['Allumez les baffles en mode Bluetooth.','Sur l’iPhone : Réglages, puis Bluetooth. Touchez le nom des baffles.','Revenez ici et touchez « Tester le son ».']
+  :['Allumez les baffles en mode Bluetooth.','Dans les réglages Bluetooth, connectez les baffles.','Dans les réglages du son, onglet Sortie, choisissez les baffles.','Revenez ici et cliquez sur « Tester le son ».'];
+$('sdl').append(...STEP.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+for(const a of document.querySelectorAll('.mac'))a.hidden=!MAC;$('pick').hidden=!(IOS&&au.webkitShowPlaybackTargetPicker);
+$('snd').onclick=()=>$('sd').showModal();$('sdc').onclick=()=>$('sd').close();
+$('pick').onclick=()=>{if(!au.src)au.src=SIL;au.webkitShowPlaybackTargetPicker()};
+$('test').onclick=()=>{notes(JIN[0]);speak('Les baffles sont prêts. Que le quiz commence !',900)};
 $('zero').onclick=()=>{if(!sure){$('zero').textContent='Toucher encore pour effacer';sure=setTimeout(unsure,4000);return}
   unsure();zero()};
 // Sons d'encouragement : petits jingles synthétisés, puis une voix française qui parle au joueur.
@@ -217,7 +230,7 @@ function prepare(g){return(async()=>{while(g.pool.length){const s=g.pool.shift()
   return null})()}
 
 async function start(){
-  unlock();const id=++run;show('load');$('back').hidden=true;$('ld').classList.add('play');
+  $('sd').close();unlock();const id=++run;show('load');$('back').hidden=true;$('ld').classList.add('play');
   $('msg').textContent='Je choisis vos morceaux…';$('sub').textContent=[S.theme,LEV[S.level]].filter(Boolean).join(' · ');
   try{const q=await api('/api/quiz',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...S,exclude:store.get('joues',[])})});
     if(id!==run)return;G={pool:q.songs,total:q.count,i:0,log:[],solo:new Set(q.songs.map(s=>s.artist.toLowerCase())).size<q.songs.length/2};
