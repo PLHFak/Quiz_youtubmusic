@@ -10,3 +10,11 @@ Blind test pour iPhone : décennies, styles, thème libre et 5 niveaux de diffic
 YouTube Music n'a pas d'API publique et son lecteur afficherait la réponse : les extraits viennent donc de Deezer / iTunes.
 
 Aucune clé à configurer sur Vercel : l'accès à l'IA passe par l'identité du projet (OIDC). Chaque `git push` sur `main` redéploie.
+
+## Stream Deck 15 touches (Mac, Chrome)
+
+Quitter l'application Elgato, ouvrir le site dans Chrome, puis « Connecter le Stream Deck ». La page dessine les touches elle-même (WebHID).
+
+## Règles
+
+Premier à 15 points (`GOAL`). Les joueurs sont dans `PL`, dans `public/index.html`. Trois indices par morceau : `api/hints.js`.

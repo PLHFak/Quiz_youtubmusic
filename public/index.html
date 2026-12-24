@@ -71,6 +71,22 @@ a.yt{display:grid;place-items:center;min-height:52px;border-radius:16px;border:2
 .rank button{background:var(--card);border-radius:12px;width:44px;height:44px;font-size:24px;font-weight:700;line-height:1}
 dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:92dvh;margin:auto;padding:22px 18px;outline:2px solid var(--line)}
 dialog::backdrop{background:#04100ccc}
+#hz{margin-top:12px}
+.hb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hb button{border:2px solid var(--line);background:none;border-radius:14px;min-height:48px;font-weight:700}
+.hb button:disabled{opacity:.45}
+#ht p{background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 15px;margin-top:8px;font-weight:600;line-height:1.35}
+.ans b{color:var(--gold);margin-right:10px}.ans .good b{color:inherit}
+#win #winn{font-size:46px;font-weight:800;color:var(--gold);line-height:1.05;text-align:center;margin:10px 0}
+#win p{text-align:center;font-size:19px;margin-bottom:16px}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#side{display:none}
+#dk{margin-top:9px}#dkm{margin-top:8px}
+@media (min-width:900px) and (min-height:600px){
+ #game:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:44px}
+ main:has(#game:not([hidden])){max-width:1080px}#side{display:block;align-self:start}#side .rank li{min-height:62px;font-size:23px}#side .rank b{font-size:30px}
+ #ask{font-size:34px}.ans button{font-size:23px;min-height:66px}#ht p{font-size:22px}.play-col .disc{width:min(26dvh,230px)}
+}
 @media (prefers-reduced-motion:reduce){.play .vinyl{animation:none}}
 </style></head><body><main>
 <audio id="au" playsinline preload="auto"></audio>
@@ -81,15 +97,17 @@ dialog::backdrop{background:#04100ccc}
   <h2>Difficulté <span id="ll"></span></h2><div class="levels" id="lev"></div>
   <h2><label for="theme">Un thème à vous</label></h2><input id="theme" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Slows, étés 80, Johnny…">
   <h2>Nombre de morceaux</h2><div class="chips" id="cnt"></div>
-  <h2>Joueurs</h2><button class="alt" id="see">Voir les scores</button>
+  <h2>Joueurs</h2><button class="alt" id="see">Voir les scores</button><button class="alt" id="dk" hidden>Connecter le Stream Deck</button><p class="dim" id="dkm" role="status"></p>
   <div class="stick"><button class="go" id="start">Jouer</button></div>
 </section>
 <section id="load" class="mid" hidden><div class="disc play" id="ld"></div><p id="msg" role="status"></p><p class="dim" id="sub"></p><button class="alt" id="back" style="margin-top:24px" hidden>Retour</button></section>
-<section id="game" hidden>
+<section id="game" hidden><div class="play-col">
   <div class="top"><button id="quit" aria-label="Quitter la partie">Quitter</button><span id="num"></span><button id="pts">Scores</button></div>
   <button class="disc" id="disc" aria-label="Réécouter l'extrait"></button>
   <p id="ask"></p><div class="ans" id="ans"></div>
+  <div id="hz"><div class="hb" id="hb"></div><div id="ht" role="status"></div></div>
   <div id="rev" hidden><p id="who" role="status"></p><p class="lbl">Qui a trouvé ?</p><div class="pl" id="pl"></div><a class="yt" id="yt" target="_blank" rel="noopener">Écouter sur YouTube Music</a><button class="go" id="next">Suivant</button></div>
+  </div><aside id="side"><h2>Premier à 15 points</h2><ul class="rank" id="rk3"></ul></aside>
 </section>
 <section id="end" hidden>
   <h1 id="score" style="margin-top:12px"></h1><p id="sum" class="dim" style="margin-top:6px"></p><ul class="rank" id="rk"></ul><h2>Les morceaux</h2>
@@ -97,7 +115,9 @@ dialog::backdrop{background:#04100ccc}
   <div class="stick"><button class="go" id="again">Rejouer</button><div class="pair"><button class="alt" id="easier">Plus facile</button><button class="alt" id="harder">Plus difficile</button></div><button class="alt" id="chg" style="margin-top:9px">Changer les choix</button></div>
 </section>
 </main>
-<dialog id="dlg" aria-label="Scores des joueurs"><h1>Scores</h1><ul class="rank" id="rk2"></ul><button class="go" id="ok">Fermer</button><button class="alt" id="zero" style="margin-top:9px">Remettre à zéro</button></dialog><script>
+<dialog id="dlg" aria-label="Scores des joueurs"><h1>Premier à 15</h1><ul class="rank" id="rk2"></ul><button class="go" id="ok">Fermer</button><button class="alt" id="zero" style="margin-top:9px">Remettre à zéro</button></dialog>
+<dialog id="win" aria-labelledby="winn"><p style="margin:0">Victoire !</p><p id="winn"></p><p id="wins"></p><button class="go" id="wnew">Nouvelle manche à zéro</button><button class="alt" id="wgo" style="margin-top:9px">Continuer à jouer</button></dialog>
+<canvas id="conf" hidden></canvas><script>
 const $=i=>document.getElementById(i),au=$('au');
 const DEC=[1960,1970,1980,1990,2000,2010,2020];
 const STY={fr:'Variété française',pop:'Pop',rock:'Rock',disco:'Disco / Funk',soul:'Soul / R&B',rap:'Rap',electro:'Électro',film:'Films',italien:'Italien',noel:'Noël'};
@@ -107,21 +127,50 @@ const S=Object.assign({decades:[1980,1990],styles:[],level:2,count:10,theme:''},
 let G=null,run=0;
 // Compteur de points : +1 par morceau trouvé, conservé sur le téléphone d'une partie à l'autre.
 const PL=['Eva','Lucas','Benoit','Mélanie','Pierre','Emilia'],P=store.get('points',{});
-const pt=n=>P[n]||0,add=(n,d)=>{P[n]=Math.max(0,pt(n)+d);store.set('points',P);ranks()};
+const pt=n=>P[n]||0,add=(n,d)=>{P[n]=Math.max(0,pt(n)+d);store.set('points',P);ranks();
+  if(d>0){if(pt(n)>=GOAL&&!store.get('gagnant',null)){store.set('gagnant',n);victory(n)}else cheer(n)}};
+const GOAL=15;
 const pts=n=>n+' point'+(n>1?'s':'');
 function ranks(){const o=[...PL].sort((a,b)=>pt(b)-pt(a)),top=pt(o[0]);
-  for(const id of ['rk','rk2']){const f=document.activeElement?.dataset?.k;$(id).replaceChildren(...o.map(n=>{const l=document.createElement('li'),t=document.createElement('span'),v=document.createElement('b');
+  for(const id of ['rk','rk2','rk3']){const f=document.activeElement?.dataset?.k;$(id).replaceChildren(...o.map(n=>{const l=document.createElement('li'),t=document.createElement('span'),v=document.createElement('b');
     const bt=(x,d,lab)=>{const b=document.createElement('button');b.textContent=x;b.dataset.k=n+d;b.setAttribute('aria-label',lab+' '+n);b.onclick=()=>add(n,d);return b};
     t.className='n'+(top&&pt(n)===top?' first':'');t.textContent=n;v.textContent=pt(n);l.append(t,bt('−',-1,'Retirer un point à'),v,bt('+',1,'Ajouter un point à'));return l}));
     if(f)[...$(id).querySelectorAll('button')].find(b=>b.dataset.k===f)?.focus()}
-  const w=PL.filter(n=>top&&pt(n)===top);$('score').textContent=!top?'Partie terminée':w.length>1?w.slice(0,-1).join(', ')+' et '+w.at(-1)+' à égalité':w[0]+' est en tête';
+  const w=PL.filter(n=>top&&pt(n)===top);$('score').textContent=!top?'Partie terminée':w.length>2?w.length+' joueurs à égalité':w.length>1?w.slice(0,-1).join(', ')+' et '+w.at(-1)+' à égalité':w[0]+' est en tête';
   for(const b of $('pl').children)b.lastChild.textContent=pts(pt(b.dataset.n))}
 function found(){$('pl').replaceChildren(...PL.map(n=>{const b=document.createElement('button'),m=document.createElement('small');b.dataset.n=n;m.textContent=pts(pt(n));b.append(n,m);b.setAttribute('aria-pressed',false);
   b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);add(n,on?1:-1)};return b}))}
-let sure=0;const unsure=()=>{clearTimeout(sure);sure=0;$('zero').textContent='Remettre à zéro'};
+let sure=0;const zero=()=>{for(const n of PL)P[n]=0;store.set('points',P);store.set('gagnant',null);for(const b of $('pl').children)b.setAttribute('aria-pressed',false);ranks()};
+const unsure=()=>{clearTimeout(sure);sure=0;$('zero').textContent='Remettre à zéro'};
 $('see').onclick=$('pts').onclick=()=>{unsure();ranks();$('dlg').showModal()};$('ok').onclick=()=>$('dlg').close();
 $('zero').onclick=()=>{if(!sure){$('zero').textContent='Toucher encore pour effacer';sure=setTimeout(unsure,4000);return}
-  unsure();for(const n of PL)P[n]=0;store.set('points',P);for(const b of $('pl').children)b.setAttribute('aria-pressed',false);ranks()};
+  unsure();zero()};
+// Sons d'encouragement : petits jingles synthétisés, puis une voix française qui parle au joueur.
+let ac=null;const wake=()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}};
+addEventListener('pointerdown',wake);addEventListener('keydown',wake);
+function notes(seq,type='triangle',vol=.22){wake();if(!ac)return;const t0=ac.currentTime+.03;for(const [f,at,len] of seq){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(vol,t0+at+.015);g.gain.exponentialRampToValueAtTime(.001,t0+at+len);o.connect(g).connect(ac.destination);o.start(t0+at);o.stop(t0+at+len+.05)}}
+const JIN=[[[523,0,.2],[659,.09,.2],[784,.18,.2],[1047,.27,.5]],[[784,0,.15],[784,.12,.15],[1175,.24,.55]],[[440,0,.18],[554,.1,.18],[659,.2,.18],[880,.3,.5],[1109,.3,.5]],[[1568,0,.3],[1319,.12,.3],[1568,.24,.3],[2093,.36,.6]],[[392,0,.2],[523,.1,.2],[494,.2,.2],[587,.3,.2],[784,.4,.5]]];
+const FAN=[[523,0,.18],[523,.16,.18],[523,.32,.18],[698,.48,.5],[880,.48,.5],[784,.9,.2],[880,1.08,.2],[1047,1.28,1.3],[1319,1.28,1.3],[1568,1.28,1.3]];
+const SAY=['Bravo {n} !','{n}, quelle oreille !','Magnifique {n}, continue comme ça !','Et un point pour {n} ! La salle est en feu !','{n}, tu es une vraie encyclopédie musicale !','Oh là là, {n} ! Trop rapide pour les autres !','Bien joué {n} ! Le Père Noël a tout vu.','{n} frappe encore !','Chapeau {n}, chapeau !','Mais qui peut arrêter {n} ?','Superbe, {n} ! On applaudit bien fort !','{n}, la musique coule dans tes veines !'];
+const pickNew=(k,a)=>{const l=store.get(k,[]).slice(-Math.floor(a.length/2)),c=a.filter((_,i)=>!l.includes(i)),x=a.indexOf(c[Math.random()*c.length|0]);store.set(k,[...l,x]);return a[x]};
+let hush=0;
+function speak(t,wait){const sp=window.speechSynthesis;if(!sp)return;sp.cancel();clearTimeout(hush);
+  au.volume=.15;const held=au.volume>.5&&!au.paused;if(held)au.pause();
+  const back=()=>{clearTimeout(hush);au.volume=1;if(held&&G?.done&&!$('game').hidden)au.play().catch(()=>{})};
+  const u=new SpeechSynthesisUtterance(t),v=sp.getVoices().filter(v=>v.lang.startsWith('fr'));
+  u.lang='fr-FR';const best=v.filter(v=>/premium|enhanced|google|am[ée]lie|thomas|audrey|aur[ée]lie/i.test(v.name));const pool=best.length?best:v;if(pool.length)u.voice=pool[Math.random()*pool.length|0];
+  u.rate=.98+Math.random()*.12;u.pitch=.95+Math.random()*.3;u.onend=back;window.__u=u;hush=setTimeout(back,8000+wait);setTimeout(()=>sp.speak(u),wait)}
+function cheer(n){notes(pickNew('jin',JIN));const left=GOAL-pt(n);let t=pickNew('dit',SAY).replaceAll('{n}',n);
+  if(left===1)t=n+', plus qu’un seul point pour la victoire !';else if(left>1&&left<=3)t+=' Plus que '+left+' points !';else if(pt(n)===1)t='Premier point pour '+n+' ! C’est parti !';
+  speak(t,420)}
+function victory(n){notes(FAN,'square',.09);speak('Quinze points ! '+n+' remporte le grand quiz musical ! Félicitations '+n+' !',1500);
+  $('winn').textContent=n;$('wins').textContent=[...PL].sort((a,b)=>pt(b)-pt(a)).slice(1,3).map(x=>x+' '+pt(x)).join(' · ');if($('dlg').open)$('dlg').close();$('win').showModal();confetti()}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('conf'),x=c.getContext('2d');c.hidden=false;$('win').append(c);c.width=innerWidth;c.height=innerHeight;
+  const q=Array.from({length:130},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,s:6+Math.random()*8,v:2+Math.random()*4,a:Math.random()*6,k:['#ff6a4d','#ffc857','#5fd39a','#fbf3e2'][Math.random()*4|0]})),t0=performance.now();
+  (function f(t){x.clearRect(0,0,c.width,c.height);for(const p of q){p.y+=p.v;p.a+=.08;x.save();x.translate(p.x+Math.sin(p.a)*12,p.y);x.rotate(p.a);x.fillStyle=p.k;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}
+    if(t-t0<6000&&$('win').open)requestAnimationFrame(f);else c.hidden=true})(t0)}
+$('wnew').onclick=()=>{$('win').close();zero();home()};$('wgo').onclick=()=>$('win').close();
 const disc='<svg viewBox="0 0 200 200" aria-hidden="true"><g class="vinyl"><circle cx="100" cy="100" r="86" fill="#07130f"/><g fill="none" stroke="#24483b" stroke-width="1.5"><circle cx="100" cy="100" r="74"/><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="50"/></g><path d="M100 20a80 80 0 0 1 57 23L128 72a40 40 0 0 0-28-12z" fill="#fff" opacity=".09"/><circle cx="100" cy="100" r="35" fill="#ffc857"/></g><circle id="RID" cx="100" cy="100" r="95" fill="none" stroke="#ff6a4d" stroke-width="8" stroke-linecap="round" stroke-dasharray="597" transform="rotate(-90 100 100)"/></svg>';
 $('ld').innerHTML=disc.replace('id="RID"','opacity="0"');$('disc').innerHTML=disc.replace('RID','ring')+'<b id="sec"></b><img id="cov" alt="" hidden>';
 const show=id=>{for(const s of document.querySelectorAll('section'))s.hidden=s.id!==id;scrollTo(0,0)};
@@ -141,7 +190,7 @@ paint();
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 // iOS n'autorise le son qu'après un toucher : on débloque l'unique lecteur audio dans ce geste.
 const SIL='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
-function unlock(){au.src=SIL;au.play().catch(()=>{})}
+function unlock(){wake();au.volume=1;au.src=SIL;au.play().catch(()=>{})}
 async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()}
 const ytm=s=>'https://music.youtube.com/search?q='+encodeURIComponent(s.artist+' '+s.title);
 
@@ -154,10 +203,17 @@ function question(s,solo){
   else if(k==='a'){good=s.artist;wrong=s.wrongArtists;ask='Qui chante ?'}
   else{good=s.title;wrong=s.wrongTitles;ask='Quel est ce titre ?'}
   const opts=k==='y'?[good,...wrong].sort():mix([good,...wrong]);
-  return{...s,good,ask,opts}}
+  return{...s,kind:k,good,ask,opts}}
+// Indices de secours si l'IA ne répond pas ou se trahit.
+function plain(q,i){const g=q.good,no=q.opts.find(o=>o!==g);
+  if(q.kind==='y')return['Cherchez dans les années '+(q.year<2000?Math.floor(q.year%100/10)*10:Math.floor(q.year/10)*10)+'.','Ce n’est pas '+no+'.','Le dernier chiffre est '+g.at(-1)+'.'][i];
+  return[(q.kind==='a'?'Le nom':'Le titre')+' compte '+g.split(/\s+/).length+' mot'+(g.split(/\s+/).length>1?'s':'')+' et '+g.replace(/[^\p{L}\p{N}]/gu,'').length+' caractères.','Ce n’est pas « '+no+' ».','Les initiales : '+g.split(/\s+/).map(w=>w[0].toUpperCase()).join(' ')][i]}
+async function hint(i){const g=G,q=g?.q;if(!q||g.done||g.used.has(i))return;g.used.add(i);$('hb').children[i].disabled=true;notes([[880,0,.12],[1175,.09,.25]],'sine',.15);
+  const p=document.createElement('p');p.textContent='…';$('ht').append(p);const h=await q.hints;p.textContent=h[i]||plain(q,i);p.scrollIntoView({block:'nearest'})}
+$('hb').append(...[0,1,2].map(i=>{const b=document.createElement('button');b.textContent='Indice '+(i+1);b.onclick=()=>hint(i);return b}));
 // Trouve le prochain morceau dont l'extrait existe ; les morceaux introuvables sont remplacés par la réserve.
 function prepare(g){return(async()=>{while(g.pool.length){const s=g.pool.shift();
-  for(let n=0;n<2;n++)try{const t=await api('/api/track?t='+encodeURIComponent(s.title)+'&a='+encodeURIComponent(s.artist));if(t.cover)new Image().src=t.cover;return{...question(s,g.solo),...t}}catch(e){if(e.message==='404')break}}
+  for(let n=0;n<2;n++)try{const t=await api('/api/track?t='+encodeURIComponent(s.title)+'&a='+encodeURIComponent(s.artist));if(t.cover)new Image().src=t.cover;const q=question(s,g.solo);q.hints=api('/api/hints',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:s.title,artist:s.artist,year:s.year,kind:q.kind})}).then(r=>r.hints||[],()=>[]);return{...q,...t}}catch(e){if(e.message==='404')break}}
   return null})()}
 
 async function start(){
@@ -174,8 +230,8 @@ async function ask(){
   g.q=q;g.i++;g.done=false;g.next=g.i<g.total?prepare(g):Promise.resolve(null);
   show('game');$('num').textContent=g.i+' / '+g.total;$('ans').classList.remove('fin');$('ask').textContent=q.ask;
   $('rev').hidden=true;$('cov').hidden=true;$('next').textContent=g.i<g.total?'Suivant':'Voir le score';
-  $('ans').replaceChildren(...q.opts.map(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>answer(o);return b}));
-  g.max=SEC[S.level];g.left=g.max;g.heard=false;tick(0);play()}
+  $('ans').replaceChildren(...q.opts.map((o,i)=>{const b=document.createElement('button'),l=document.createElement('b');l.textContent='ABCD'[i];b.append(l,o);b.dataset.o=o;b.onclick=()=>answer(o);return b}));
+  g.used=new Set();$('ht').replaceChildren();$('hz').hidden=false;for(const b of $('hb').children)b.disabled=false;ranks();g.max=SEC[S.level];g.left=g.max;g.heard=false;tick(0);play()}
 function play(){const q=G.q;au.src=q.preview;au.play().catch(e=>{if(e.name==='NotAllowedError')$('sec').textContent='▶'})}
 function tick(d){const g=G;g.left=Math.max(0,g.left-d);$('sec').textContent=Math.ceil(g.left);$('ring').style.strokeDashoffset=597*(1-g.left/g.max)}
 let last=performance.now();
@@ -183,15 +239,15 @@ setInterval(()=>{const n=performance.now(),d=(n-last)/1000;last=n;
   $('disc').classList.toggle('play',!au.paused);
   if(!G||G.done||$('game').hidden)return;
   if(!au.paused&&au.currentTime>0&&au.src!==SIL)G.heard=true;
-  if(G.heard&&!document.hidden&&!$('dlg').open){tick(Math.min(d,1));if(G.left<=0)answer(null)}},250);
+  if(G.heard&&!document.hidden&&!$('dlg').open&&!$('win').open){tick(Math.min(d,1));if(G.left<=0)answer(null)}},250);
 au.onerror=()=>{if(G&&!G.done&&!$('game').hidden&&au.src!==SIL){G.i--;if(G.i+1>=G.total&&G.pool.length)G.next=prepare(G);ask()}};
 $('disc').onclick=()=>{if(!G?.q)return;if(au.paused)au.play().catch(()=>{});else if(G.done)au.pause();else{au.currentTime=0}};
 
 function answer(o){const g=G,q=g.q;if(g.done)return;g.done=true;const ok=o===q.good;
   g.log.push({title:q.title,artist:q.artist,ok});
   store.set('joues',[...store.get('joues',[]),q.title+' - '+q.artist].slice(-60));
-  for(const b of $('ans').children){b.disabled=true;if(b.textContent===q.good)b.classList.add('good');else if(b.textContent===o)b.classList.add('bad')}
-  $('ans').classList.add('fin');found();$('sec').textContent='';if(q.cover){$('cov').src=q.cover;$('cov').hidden=false}
+  for(const b of $('ans').children){b.disabled=true;if(b.dataset.o===q.good)b.classList.add('good');else if(b.dataset.o===o)b.classList.add('bad')}
+  $('ans').classList.add('fin');$('hz').hidden=true;found();$('sec').textContent='';if(q.cover){$('cov').src=q.cover;$('cov').hidden=false}
   const s=document.createElement('strong');s.textContent=q.title;
   $('who').replaceChildren((ok?'Bonne réponse':o===null?'Temps écoulé':'Raté'),s,q.artist+', '+q.year);
   $('yt').href=ytm(q);$('rev').hidden=false;$('next').scrollIntoView({block:'end',behavior:'smooth'})}
@@ -205,4 +261,45 @@ function finish(){au.pause();const g=G,n=g.log.filter(x=>x.ok).length;ranks();sh
 const home=()=>{run++;au.pause();G=null;show('home');paint()};
 $('start').onclick=$('again').onclick=start;$('back').onclick=$('chg').onclick=$('quit').onclick=home;
 $('easier').onclick=()=>{S.level=Math.max(1,S.level-1);paint();start()};$('harder').onclick=()=>{S.level=Math.min(5,S.level+1);paint();start()};
+
+// Stream Deck 15 touches : la page dessine les touches et reçoit les appuis (WebHID, Chrome ou Edge).
+const C={card:'#1b3a30',ink:'#fbf3e2',hot:'#ff6a4d',gold:'#ffc857',ok:'#5fd39a',bad:'#7d2f22',off:'#07130f',dark:'#2a0d06'};
+const K=(t,f,bg=C.card,fg=C.ink,big='')=>({t,f,bg,fg,big}),NO=K('',null,C.off);
+const vis=i=>!$(i).hidden;
+function keys(){
+  if($('win').open)return[...PL.slice(0,5).map(n=>K(n,null,C.card,C.ink,String(pt(n)))),K('Nouvelle manche',()=>$('wnew').click(),C.hot,C.dark),NO,K(store.get('gagnant','')||'',null,C.gold,C.dark,'★'),NO,K(PL[5],null,C.card,C.ink,String(pt(PL[5]))),NO,NO,NO,NO,K('Continuer',()=>$('wgo').click())];
+  if($('dlg').open)return[...PL.slice(0,5).map(n=>K(n,()=>add(n,1),C.card,C.ink,'+')),...PL.slice(0,5).map(n=>K(n,()=>add(n,-1),C.off,C.ink,'−')),K(PL[5],()=>add(PL[5],1),C.card,C.ink,'+'),K(PL[5],()=>add(PL[5],-1),C.off,C.ink,'−'),NO,NO,K('Fermer',()=>$('dlg').close(),C.hot,C.dark)];
+  if(vis('home')){const on=(x,b)=>x?[C.ink,'#10261f']:[C.card,C.ink],d=dB.map(([v,b])=>K(b.textContent,()=>b.click(),...on(S.decades.includes(v))));
+    return[...d.slice(0,4),K('Jouer',()=>$('start').click(),C.hot,C.dark,'▶'),...d.slice(4),K('Noël',()=>sB.find(x=>x[0]==='noel')[1].click(),...on(S.styles.includes('noel'))),K('Scores',()=>$('see').click(),C.card,C.gold),...lB.map((b,i)=>K(LEV[i+1],()=>b.click(),i<S.level?C.hot:C.card,i<S.level?C.dark:C.ink,String(i+1)))]}
+  if(vis('game')&&G?.q){const g=G,done=g.done,pl=n=>{const b=[...$('pl').children].find(b=>b.dataset.n===n),on=done&&b?.getAttribute('aria-pressed')==='true';return done?K(n,()=>b.click(),on?C.gold:C.card,on?C.dark:C.ink,String(pt(n))):K(n,null,C.off,'#b3c7bb',String(pt(n)))};
+    const an=[...$('ans').children].map((b,i)=>K(b.dataset.o,()=>b.click(),b.classList.contains('good')?C.ok:b.classList.contains('bad')?C.bad:done?C.off:C.card,b.classList.contains('good')?C.dark:C.ink,'ABCD'[i]));
+    return[...an,done?K(g.i<g.total?'Suivant':'Classement',()=>$('next').click(),C.hot,C.dark,'▶'):K('secondes',null,C.off,C.gold,String(Math.ceil(g.left))),
+      ...[0,1,2].map(i=>done||g.used.has(i)?K('Indice',null,C.off,'#5f7a6e',String(i+1)):K('Indice',()=>hint(i),C.card,C.gold,String(i+1))),K(done&&!au.paused?'Pause':'Réécouter',()=>$('disc').click(),C.card,C.ink,done&&!au.paused?'Ⅱ':'↻'),pl(PL[5]),...PL.slice(0,5).map(pl)]}
+  if(vis('end'))return[...PL.slice(0,4).map(n=>K(n,null,C.card,C.ink,String(pt(n)))),K('Rejouer',()=>$('again').click(),C.hot,C.dark,'▶'),...PL.slice(4).map(n=>K(n,null,C.card,C.ink,String(pt(n)))),NO,NO,K('Scores',()=>$('see').click(),C.card,C.gold),S.level>1?K('Plus facile',()=>$('easier').click()):NO,S.level<5?K('Plus difficile',()=>$('harder').click()):NO,NO,NO,K('Changer les choix',()=>$('chg').click())];
+  return[NO,NO,NO,NO,NO,NO,NO,K('Je choisis…',null,C.off,C.gold,'♪'),NO,NO,NO,NO,NO,NO,!$('back').hidden?K('Retour',()=>$('back').click(),C.hot,C.dark):NO]}
+let deck=null,seen=[],busy=false;
+function face(k,w){const c=document.createElement('canvas');c.width=c.height=w;const x=c.getContext('2d');x.fillStyle=k.bg;x.fillRect(0,0,w,w);x.fillStyle=k.fg;x.textAlign='center';x.textBaseline='middle';
+  const top=k.big?w*.46:0,F=p=>`700 ${p}px "SF Pro Rounded",system-ui,sans-serif`;if(k.big){x.font=F(w*.4);x.fillText(k.big,w/2,w*.27)}
+  if(!k.t)return c;let size=w*(k.big?.2:.23),lines;
+  for(;;size-=1){x.font=F(size);lines=[''];for(const word of k.t.split(/\s+/)){const j=(lines.at(-1)+' '+word).trim();if(x.measureText(j).width<=w*.92)lines[lines.length-1]=j;else lines.push(word)}lines=lines.filter(Boolean);
+    if(size<=w*.135||lines.length*size*1.1<=w-top-w*.06&&lines.every(l=>x.measureText(l).width<=w*.94))break}
+  const max=Math.max(1,Math.floor((w-top)/(size*1.1)));if(lines.length>max){lines=lines.slice(0,max);lines[max-1]+='…'}
+  lines.forEach((l,i)=>x.fillText(l,w/2,top+(w-top)/2+(i-(lines.length-1)/2)*size*1.1,w*.96));return c}
+async function draw(){if(!deck||busy)return;busy=true;const d=deck;try{const ks=keys();for(const c of d.CONTROLS)if(c.type==='button'&&c.feedbackType==='lcd'){const k=ks[c.index]||NO,sig=[k.t,k.big,k.bg,k.fg].join('|');if(seen[c.index]!==sig){await d.fillKeyCanvas(c.index,face(k,c.pixelSize.width));seen[c.index]=sig}}}
+  catch(e){console.error(e);if(deck===d)lost()}finally{busy=false}}
+function lost(){deck=null;$('dk').textContent='Connecter le Stream Deck';$('dk').hidden=false;$('dkm').textContent='Stream Deck déconnecté.'}
+async function use(d){if(d.CONTROLS.filter(c=>c.type==='button').length<15){await d.close();$('dkm').textContent='Il faut un Stream Deck de 15 touches.';return}
+  deck=d;seen=[];d.on('down',c=>{if(c.type==='button'){wake();(keys()[c.index]||NO).f?.();draw()}});d.on('error',e=>{console.error(e);if(deck===d)lost()});
+  await d.setBrightness(85).catch(()=>{});$('dk').hidden=true;$('dkm').textContent='Stream Deck connecté.';draw()}
+setInterval(draw,200);
+if(navigator.hid){$('dk').hidden=false;const lib=()=>import('/deck-lib.js');
+  const fail=e=>{console.error(e);$('dkm').textContent='Connexion impossible. Quittez l’application Elgato Stream Deck, puis réessayez.'};
+  $('dk').onclick=async()=>{wake();try{const d=await(await lib()).requestStreamDecks();d[0]?await use(d[0]):$('dkm').textContent='Aucun Stream Deck choisi.'}catch(e){fail(e)}};
+  lib().then(l=>l.getStreamDecks()).then(d=>d[0]&&!deck&&use(d[0])).catch(fail);
+  navigator.hid.addEventListener('disconnect',()=>deck&&lost());addEventListener('pagehide',()=>deck?.close().catch(()=>{}))}
+else if(matchMedia('(pointer:fine)').matches)$('dkm').textContent='Pour le Stream Deck, ouvrez cette page dans Chrome.';
+// Clavier : A-D répondre, 1-3 indices, 4-9 joueurs, espace réécouter, Entrée suivant.
+addEventListener('keydown',e=>{if(!vis('game')||$('dlg').open||$('win').open||e.metaKey||e.ctrlKey||e.altKey||e.repeat||!G?.q)return;const k=e.key.toLowerCase(),b=e.target.closest?.('button,a');
+  if('abcd'.includes(k)&&!G.done)$('ans').children['abcd'.indexOf(k)]?.click();else if('123'.includes(k))hint(k-1);else if('456789'.includes(k)&&G.done)$('pl').children[k-4].click();
+  else if(k===' '&&!b){e.preventDefault();$('disc').click()}else if(k==='enter'&&!b&&G.done)$('next').click()});
 </script></body></html>
