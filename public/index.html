@@ -112,9 +112,9 @@ function unlock(){au.src=SIL;au.play().catch(()=>{})}
 async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()}
 const ytm=s=>'https://music.youtube.com/search?q='+encodeURIComponent(s.artist+' '+s.title);
 
-function question(s,i){
+function question(s,solo){
   const r=Math.random(),yearP=S.level>=3?.22:.12;
-  const k=r<yearP?'y':r<.58?'a':'t';
+  const k=r<yearP?'y':r<.58&&!solo?'a':'t';
   let good,wrong,ask;
   if(k==='y'){good=String(s.year);ask='C’est sorti en quelle année ?';const now=new Date().getFullYear(),gap=S.level>=4?2:5,o=[-3,-2,-1,1,2,3].map(n=>s.year+n*gap).filter(y=>y<=now);
     const lo=Math.random()*3|0;wrong=o.slice(Math.min(lo,o.length-3)).slice(0,3).map(String)}
@@ -124,14 +124,14 @@ function question(s,i){
   return{...s,good,ask,opts}}
 // Trouve le prochain morceau dont l'extrait existe ; les morceaux introuvables sont remplacés par la réserve.
 function prepare(g){return(async()=>{while(g.pool.length){const s=g.pool.shift();
-  for(let n=0;n<2;n++)try{const t=await api('/api/track?t='+encodeURIComponent(s.title)+'&a='+encodeURIComponent(s.artist));if(t.cover)new Image().src=t.cover;return{...question(s),...t}}catch(e){if(e.message==='404')break}}
+  for(let n=0;n<2;n++)try{const t=await api('/api/track?t='+encodeURIComponent(s.title)+'&a='+encodeURIComponent(s.artist));if(t.cover)new Image().src=t.cover;return{...question(s,g.solo),...t}}catch(e){if(e.message==='404')break}}
   return null})()}
 
 async function start(){
   unlock();const id=++run;show('load');$('back').hidden=true;$('ld').classList.add('play');
   $('msg').textContent='Je choisis vos morceaux…';$('sub').textContent=[S.theme,LEV[S.level]].filter(Boolean).join(' · ');
   try{const q=await api('/api/quiz',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...S,exclude:store.get('joues',[])})});
-    if(id!==run)return;G={pool:q.songs,total:q.count,i:0,pts:0,log:[],src:q.source};
+    if(id!==run)return;G={pool:q.songs,total:q.count,i:0,pts:0,log:[],solo:new Set(q.songs.map(s=>s.artist.toLowerCase())).size<q.songs.length/2};
     G.next=prepare(G);if(!await G.next)throw Error('vide');if(id!==run)return;await ask()
   }catch(e){if(id!==run)return;$('ld').classList.remove('play');$('msg').textContent='La musique n’arrive pas.';$('sub').textContent='Vérifiez la connexion, puis réessayez.';$('back').hidden=false}}
 
