@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quiz musical</title><meta name="theme-color" content="#10261f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#10261f;--card:#1b3a30;--line:#33584b;--ink:#fbf3e2;--dim:#b3c7bb;--hot:#ff6a4d;--gold:#ffc857;--ok:#5fd39a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{color:var(--ink);font:500 17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;letter-spacing:.01em;touch-action:manipulation}
+main{max-width:480px;min-height:100dvh;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column}
+[hidden]{display:none!important}
+section{flex:1;display:flex;flex-direction:column}
+h1{font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:17px;font-weight:700;margin:24px 0 10px;display:flex;justify-content:space-between;gap:12px}
+h2 span{color:var(--gold)}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;user-select:none;-webkit-user-select:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card);border-radius:14px;min-height:46px;padding:0 15px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;align-items:end;height:76px}
+.levels button{background:var(--card);border-radius:12px;height:calc(44px + var(--i)*8px);font-weight:800;font-size:19px}
+.levels button.on{background:var(--hot);color:#2a0d06}
+input{width:100%;font-size:17px;background:var(--card);border:0;border-radius:14px;padding:13px 15px}
+input::placeholder{color:var(--dim);opacity:1}
+.go{background:var(--hot);color:#2a0d06;border-radius:18px;min-height:62px;font-size:21px;font-weight:800;width:100%;padding:0 16px}
+.stick{position:sticky;bottom:0;margin:22px -18px calc(-18px - env(safe-area-inset-bottom));padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
+.alt{background:var(--card);border-radius:18px;min-height:54px;font-weight:700;width:100%;padding:0 12px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.top button{background:none;min-width:44px;min-height:44px;text-align:left;color:var(--dim)}
+#pts{color:var(--gold);font-variant-numeric:tabular-nums}
+.disc{position:relative;width:min(46vw,27dvh,220px);aspect-ratio:1;margin:12px auto 16px;background:none;padding:0;border-radius:50%;display:block;flex:none}
+.disc svg{position:absolute;inset:0;width:100%;height:100%}
+.vinyl{transform-origin:50% 50%}.play .vinyl{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+#ring{transition:stroke-dashoffset .25s linear}
+.disc img{position:absolute;inset:9%;width:82%;height:82%;border-radius:50%;object-fit:cover}
+.disc b{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;font-weight:800;color:#2a0d06}
+#ask{font-size:25px;font-weight:800;text-align:center;line-height:1.2;margin-bottom:14px}
+.ans{display:grid;gap:9px}
+.ans button{background:var(--card);border-radius:16px;min-height:58px;padding:9px 16px;font-size:18px;font-weight:650;text-align:left;line-height:1.25;overflow-wrap:anywhere}
+.ans button:disabled{color:inherit;opacity:.45;cursor:default}
+.ans button.good{background:var(--ok);color:#062417;opacity:1}
+.ans button.bad{background:#7d2f22;color:var(--ink);opacity:1}
+#rev{margin-top:14px;display:grid;gap:10px}
+#who{text-align:center;font-size:18px}#who strong{display:block;font-size:21px;line-height:1.2}
+a.yt{display:grid;place-items:center;min-height:52px;border-radius:16px;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+.mid{justify-content:center;text-align:center}
+#msg{font-size:23px;font-weight:800;margin-top:10px}.dim{color:var(--dim)}
+#score{font-size:68px;font-weight:800;color:var(--gold);line-height:1}
+#list{list-style:none;padding:0;margin:20px 0}
+#list a{display:flex;gap:12px;align-items:center;min-height:56px;padding:8px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+#list i{font-style:normal;font-weight:800;width:22px;color:var(--ok)}#list i.no{color:var(--hot)}
+#list small{display:block;color:var(--dim);font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+@media (prefers-reduced-motion:reduce){.play .vinyl{animation:none}}
+</style></head><body><main>
+<audio id="au" playsinline preload="auto"></audio>
+<section id="home">
+  <h1>Quiz musical</h1><p class="dim" style="margin-top:6px">Écoutez, devinez, marquez des points.</p>
+  <h2>Décennies <span id="dl"></span></h2><div class="chips" id="dec"></div>
+  <h2>Styles <span id="sl"></span></h2><div class="chips" id="sty"></div>
+  <h2>Difficulté <span id="ll"></span></h2><div class="levels" id="lev"></div>
+  <h2><label for="theme">Un thème à vous</label></h2><input id="theme" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Slows, étés 80, Johnny…">
+  <h2>Nombre de morceaux</h2><div class="chips" id="cnt"></div>
+  <div class="stick"><button class="go" id="start">Jouer</button></div>
+</section>
+<section id="load" class="mid" hidden><div class="disc play" id="ld"></div><p id="msg" role="status"></p><p class="dim" id="sub"></p><button class="alt" id="back" style="margin-top:24px" hidden>Retour</button></section>
+<section id="game" hidden>
+  <div class="top"><button id="quit" aria-label="Quitter la partie">Quitter</button><span id="num"></span><span id="pts"></span></div>
+  <button class="disc" id="disc" aria-label="Réécouter l'extrait"></button>
+  <p id="ask"></p><div class="ans" id="ans"></div>
+  <div id="rev" hidden><p id="who" role="status"></p><a class="yt" id="yt" target="_blank" rel="noopener">Écouter sur YouTube Music</a><button class="go" id="next">Suivant</button></div>
+</section>
+<section id="end" hidden>
+  <p class="dim" style="margin-top:12px">Score final</p><p id="score"></p><p id="sum" style="font-size:20px;font-weight:700;margin-top:6px"></p>
+  <ul id="list"></ul>
+  <div class="stick"><button class="go" id="again">Rejouer</button><div class="pair"><button class="alt" id="easier">Plus facile</button><button class="alt" id="harder">Plus difficile</button></div><button class="alt" id="chg" style="margin-top:9px">Changer les choix</button></div>
+</section>
+</main><script>
+const $=i=>document.getElementById(i),au=$('au');
+const DEC=[1960,1970,1980,1990,2000,2010,2020];
+const STY={fr:'Variété française',pop:'Pop',rock:'Rock',disco:'Disco / Funk',soul:'Soul / R&B',rap:'Rap',electro:'Électro',film:'Films',italien:'Italien',noel:'Noël'};
+const LEV=['','Très facile','Facile','Moyen','Difficile','Expert'],SEC=[0,30,28,22,16,11];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const S=Object.assign({decades:[1980,1990],styles:[],level:2,count:10,theme:''},store.get('choix',{}));
+let G=null,run=0;
+const disc='<svg viewBox="0 0 200 200" aria-hidden="true"><g class="vinyl"><circle cx="100" cy="100" r="86" fill="#07130f"/><g fill="none" stroke="#24483b" stroke-width="1.5"><circle cx="100" cy="100" r="74"/><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="50"/></g><path d="M100 20a80 80 0 0 1 57 23L128 72a40 40 0 0 0-28-12z" fill="#fff" opacity=".09"/><circle cx="100" cy="100" r="35" fill="#ffc857"/></g><circle id="RID" cx="100" cy="100" r="95" fill="none" stroke="#ff6a4d" stroke-width="8" stroke-linecap="round" stroke-dasharray="597" transform="rotate(-90 100 100)"/></svg>';
+$('ld').innerHTML=disc.replace('id="RID"','opacity="0"');$('disc').innerHTML=disc.replace('RID','ring')+'<b id="sec"></b><img id="cov" alt="" hidden>';
+const show=id=>{for(const s of document.querySelectorAll('section'))s.hidden=s.id!==id;scrollTo(0,0)};
+const mk=(p,t,f)=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=f;p.append(b);return b};
+const tog=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
+const dB=DEC.map(d=>[d,mk($('dec'),d<2000?'Années '+(d-1900):String(d),()=>{S.decades=tog(S.decades,d);paint()})]);
+const sB=Object.entries(STY).map(([k,t])=>[k,mk($('sty'),t,()=>{S.styles=tog(S.styles,k);paint()})]);
+const cB=[5,10,15].map(n=>[n,mk($('cnt'),String(n),()=>{S.count=n;paint()})]);
+const lB=[1,2,3,4,5].map(n=>{const b=document.createElement('button');b.textContent=n;b.style.setProperty('--i',n-1);b.setAttribute('aria-label',LEV[n]);b.onclick=()=>{S.level=n;paint()};$('lev').append(b);return b});
+$('theme').value=S.theme;$('theme').oninput=e=>{S.theme=e.target.value;store.set('choix',S)};
+$('theme').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+function paint(){const p=(b,v)=>b.setAttribute('aria-pressed',v);
+  dB.forEach(([d,b])=>p(b,S.decades.includes(d)));sB.forEach(([k,b])=>p(b,S.styles.includes(k)));cB.forEach(([n,b])=>p(b,S.count===n));
+  lB.forEach((b,i)=>{b.classList.toggle('on',i<S.level);p(b,i+1===S.level)});
+  $('dl').textContent=S.decades.length?'':'Toutes';$('sl').textContent=S.styles.length?'':'Tous';$('ll').textContent=LEV[S.level];store.set('choix',S)}
+paint();
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// iOS n'autorise le son qu'après un toucher : on débloque l'unique lecteur audio dans ce geste.
+const SIL='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+function unlock(){au.src=SIL;au.play().catch(()=>{})}
+async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()}
+const ytm=s=>'https://music.youtube.com/search?q='+encodeURIComponent(s.artist+' '+s.title);
+
+function question(s,i){
+  const r=Math.random(),yearP=S.level>=3?.22:.12;
+  const k=r<yearP?'y':r<.58?'a':'t';
+  let good,wrong,ask;
+  if(k==='y'){good=String(s.year);ask='C’est sorti en quelle année ?';const now=new Date().getFullYear(),gap=S.level>=4?2:5,o=[-3,-2,-1,1,2,3].map(n=>s.year+n*gap).filter(y=>y<=now);
+    const lo=Math.random()*3|0;wrong=o.slice(Math.min(lo,o.length-3)).slice(0,3).map(String)}
+  else if(k==='a'){good=s.artist;wrong=s.wrongArtists;ask='Qui chante ?'}
+  else{good=s.title;wrong=s.wrongTitles;ask='Quel est ce titre ?'}
+  const opts=k==='y'?[good,...wrong].sort():mix([good,...wrong]);
+  return{...s,good,ask,opts}}
+// Trouve le prochain morceau dont l'extrait existe ; les morceaux introuvables sont remplacés par la réserve.
+function prepare(g){return(async()=>{while(g.pool.length){const s=g.pool.shift();
+  for(let n=0;n<2;n++)try{const t=await api('/api/track?t='+encodeURIComponent(s.title)+'&a='+encodeURIComponent(s.artist));if(t.cover)new Image().src=t.cover;return{...question(s),...t}}catch(e){if(e.message==='404')break}}
+  return null})()}
+
+async function start(){
+  unlock();const id=++run;show('load');$('back').hidden=true;$('ld').classList.add('play');
+  $('msg').textContent='Je choisis vos morceaux…';$('sub').textContent=[S.theme,LEV[S.level]].filter(Boolean).join(' · ');
+  try{const q=await api('/api/quiz',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...S,exclude:store.get('joues',[])})});
+    if(id!==run)return;G={pool:q.songs,total:q.count,i:0,pts:0,log:[],src:q.source};
+    G.next=prepare(G);if(!await G.next)throw Error('vide');if(id!==run)return;await ask()
+  }catch(e){if(id!==run)return;$('ld').classList.remove('play');$('msg').textContent='La musique n’arrive pas.';$('sub').textContent='Vérifiez la connexion, puis réessayez.';$('back').hidden=false}}
+
+async function ask(){
+  const g=G,id=run;let q=await g.next;if(id!==run)return;
+  if(!q||g.i>=g.total)return finish();
+  g.q=q;g.i++;g.done=false;g.next=g.i<g.total?prepare(g):Promise.resolve(null);
+  show('game');$('num').textContent=g.i+' / '+g.total;$('pts').textContent=g.pts+' pts';$('ask').textContent=q.ask;
+  $('rev').hidden=true;$('cov').hidden=true;$('next').textContent=g.i<g.total?'Suivant':'Voir le score';
+  $('ans').replaceChildren(...q.opts.map(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>answer(o);return b}));
+  g.max=SEC[S.level];g.left=g.max;g.heard=false;tick(0);play()}
+function play(){const q=G.q;au.src=q.preview;au.play().catch(e=>{if(e.name==='NotAllowedError')$('sec').textContent='▶'})}
+function tick(d){const g=G;g.left=Math.max(0,g.left-d);$('sec').textContent=Math.ceil(g.left);$('ring').style.strokeDashoffset=597*(1-g.left/g.max)}
+let last=performance.now();
+setInterval(()=>{const n=performance.now(),d=(n-last)/1000;last=n;
+  $('disc').classList.toggle('play',!au.paused);
+  if(!G||G.done||$('game').hidden)return;
+  if(!au.paused&&au.currentTime>0&&au.src!==SIL)G.heard=true;
+  if(G.heard&&!document.hidden){tick(Math.min(d,1));if(G.left<=0)answer(null)}},250);
+au.onerror=()=>{if(G&&!G.done&&!$('game').hidden&&au.src!==SIL){G.i--;if(G.i+1>=G.total&&G.pool.length)G.next=prepare(G);ask()}};
+$('disc').onclick=()=>{if(!G?.q)return;if(au.paused)au.play().catch(()=>{});else if(G.done)au.pause();else{au.currentTime=0}};
+
+function answer(o){const g=G,q=g.q;if(g.done)return;g.done=true;const ok=o===q.good;
+  const won=ok?100+Math.round(100*g.left/g.max):0;g.pts+=won;g.log.push({title:q.title,artist:q.artist,ok});
+  store.set('joues',[...store.get('joues',[]),q.title+' - '+q.artist].slice(-60));
+  for(const b of $('ans').children){b.disabled=true;if(b.textContent===q.good)b.classList.add('good');else if(b.textContent===o)b.classList.add('bad')}
+  $('pts').textContent=g.pts+' pts';$('sec').textContent='';if(q.cover){$('cov').src=q.cover;$('cov').hidden=false}
+  const s=document.createElement('strong');s.textContent=q.title;
+  $('who').replaceChildren((ok?'Bravo, +'+won+' points':o===null?'Temps écoulé':'Raté'),s,q.artist+', '+q.year);
+  $('yt').href=ytm(q);$('rev').hidden=false;$('next').scrollIntoView({block:'end',behavior:'smooth'})}
+$('yt').onclick=()=>au.pause();
+$('next').onclick=()=>{unlock();$('next').textContent='Chargement…';ask()};
+function finish(){au.pause();const g=G,n=g.log.filter(x=>x.ok).length;show('end');$('score').textContent=g.pts;
+  $('sum').textContent=n+' bonne'+(n>1?'s':'')+' réponse'+(n>1?'s':'')+' sur '+g.log.length;
+  $('list').replaceChildren(...g.log.map(x=>{const l=document.createElement('li'),a=document.createElement('a'),i=document.createElement('i'),d=document.createElement('div'),m=document.createElement('small');
+    a.href=ytm(x);a.target='_blank';a.rel='noopener';i.textContent=x.ok?'✓':'✕';if(!x.ok)i.className='no';m.textContent=x.artist+' · YouTube Music';d.append(x.title,m);a.append(i,d);l.append(a);return l}));
+  $('easier').disabled=S.level<=1;$('harder').disabled=S.level>=5}
+const home=()=>{run++;au.pause();G=null;show('home');paint()};
+$('start').onclick=$('again').onclick=start;$('back').onclick=$('chg').onclick=$('quit').onclick=home;
+$('easier').onclick=()=>{S.level=Math.max(1,S.level-1);paint();start()};$('harder').onclick=()=>{S.level=Math.min(5,S.level+1);paint();start()};
+</script></body></html>

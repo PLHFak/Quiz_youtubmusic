@@ -1,0 +1,1 @@
+{ "outputDirectory": "public", "functions": { "api/quiz.js": { "maxDuration": 45 }, "api/track.js": { "maxDuration": 15 } } }
