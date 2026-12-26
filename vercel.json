@@ -1,1 +1,37 @@
-{ "regions": ["cdg1"], "outputDirectory": "public", "functions": { "api/quiz.js": { "maxDuration": 45 }, "api/track.js": { "maxDuration": 15 } } }
+{
+  "regions": [
+    "cdg1"
+  ],
+  "outputDirectory": "public",
+  "functions": {
+    "api/quiz.js": {
+      "maxDuration": 45
+    },
+    "api/track.js": {
+      "maxDuration": 15
+    }
+  },
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/:p(Admin|ADMIN)",
+      "destination": "/admin",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ]
+}

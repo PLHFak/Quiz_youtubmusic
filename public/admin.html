@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>Activité du quiz</title><meta name="theme-color" content="#eef3f9"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
+<style>
+:root{--ink:#1d1d1f;--dim:#5b6472;--fill:#eef2f7;--line:rgba(60,80,110,.16);--bar:#2a78d6;--red:#cf4a44}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:#eef3f9;color:var(--ink);font:400 17px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;color-scheme:light}
+main{max-width:1060px;margin:auto;padding:calc(env(safe-area-inset-top) + 26px) 16px 50px}
+h1{font-size:34px;letter-spacing:-.02em;line-height:1.1}h2{font-size:20px;font-weight:600;margin-bottom:12px}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:18px}
+button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seg{display:flex;background:#dfe6ef;border-radius:14px;padding:3px}.seg button{background:none;border-radius:11px;min-height:44px;padding:0 16px}.seg button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(70,100,140,.2)}
+.pill{background:#fff;border-radius:99px;min-height:44px;padding:0 18px}
+.card{background:#fff;border-radius:22px;padding:18px 16px;box-shadow:0 8px 28px rgba(70,100,140,.1);margin-bottom:16px;min-width:0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}.kpi .card{margin:0}
+.kpi b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em}.kpi span,.dim{color:var(--dim)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}.two .card{margin:0}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px}th{text-align:left;font-weight:600;color:var(--dim);font-size:15px}th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+#plot{position:relative;height:210px}#plot svg{width:100%;height:100%;display:block;overflow:visible}#plot text{font-size:13px;fill:var(--dim)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:7px 11px;font-size:15px;white-space:nowrap;transform:translate(-50%,-100%)}
+.row{display:grid;grid-template-columns:110px 1fr 36px;gap:10px;align-items:center;margin:9px 0;font-size:16px}.row i{height:12px;border-radius:0 4px 4px 0;background:var(--bar);min-width:2px}.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#login{max-width:380px;margin:14vh auto}#login input{width:100%;background:var(--fill);border-radius:14px;padding:14px;margin:8px 0 14px}.go{background:var(--red);color:#fff;border-radius:99px;min-height:52px;width:100%;font-size:19px}#err{color:#a3322b;font-weight:600;margin-top:12px}
+</style></head><body><main>
+<form id="login" class="card" hidden><h1 style="margin-bottom:18px">Activité du quiz</h1><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password"><button class="go">Entrer</button><p id="err" role="alert"></p></form>
+<div id="app" hidden><div class="top"><h1>Activité du quiz</h1><div class="seg" id="per"></div><button class="pill" id="out">Se déconnecter</button></div>
+<div class="kpi" id="kpi"></div>
+<div class="card"><h2>Parties jouées par jour</h2><div id="plot"></div></div>
+<div class="card"><h2>Qui joue</h2><div class="wrap"><table><thead><tr><th>Joueur</th><th>Appareils</th><th class="n">Visites</th><th class="n">Parties</th><th>Dernière activité</th></tr></thead><tbody id="who"></tbody></table></div></div>
+<div class="two"><div class="card"><h2>Styles choisis</h2><div id="sty"></div></div><div class="card"><h2>Difficulté</h2><div id="lev"></div></div></div>
+<div class="card" style="margin-top:16px"><h2>Dernières parties</h2><div class="wrap"><table><thead><tr><th>Date</th><th>Joueur</th><th>Choix</th><th class="n">Résultat</th></tr></thead><tbody id="last"></tbody></table></div></div></div>
+</main><script>
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const STY={fr:'Variété',pop:'Pop',rock:'Rock',disco:'Disco',soul:'Soul',rap:'Rap',electro:'Électro',film:'Films',italien:'Italien',noel:'Noël',jp:'Japonais',cn:'Chinois'},LEV=['','Très facile','Facile','Moyen','Difficile','Expert'];
+const day=t=>new Date(t).toLocaleDateString('sv-SE'),when=t=>new Date(t).toLocaleString('fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});let jours=30;
+for(const n of [7,30,90]){const b=el('button','',n+' jours');b.dataset.n=n;b.onclick=()=>{jours=n;load()};$('per').append(b)}
+async function load(){for(const b of $('per').children)b.setAttribute('aria-pressed',+b.dataset.n===jours);const r=await fetch('/api/admin?jours='+jours);
+  if(r.status===401){$('app').hidden=true;$('login').hidden=false;$('pw').focus();return}const j=await r.json();if(!r.ok){$('login').hidden=false;$('err').textContent=j.error;return}$('login').hidden=true;$('app').hidden=false;draw(j)}
+$('login').onsubmit=async e=>{e.preventDefault();$('err').textContent='';const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({motdepasse:$('pw').value})}),j=await r.json().catch(()=>({}));$('pw').value='';if(r.ok)load();else $('err').textContent=j.error||'Connexion impossible.'};
+$('out').onclick=async()=>{await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:'{"sortir":1}'});load()};
+function draw({ev,comptes}){const V=ev.filter(e=>e.k==='v'),G=ev.filter(e=>e.k==='p'),F=ev.filter(e=>e.k==='f');
+  // Un appareil relié à un compte appartient à cette personne, même pour ses visites d'avant.
+  const own={};for(const e of ev)if(e.a&&comptes[e.a])own[e.v]=e.a;const key=e=>own[e.v]||e.v,name=k=>comptes[k]?.email||'Anonyme '+k.slice(0,4).toUpperCase();
+  const cost=(G.reduce((s,e)=>s+e.d.c+1,0)*.0101).toLocaleString('fr-BE',{maximumFractionDigits:2,minimumFractionDigits:2})+' $';
+  $('kpi').replaceChildren(...[[G.length,'parties lancées'],[F.length,'parties terminées'],[V.length,'visites'],[new Set(ev.map(key)).size,'joueurs ou appareils'],[Object.keys(comptes).length,'comptes en tout'],[cost,'coût estimé de l’IA']].map(([n,t])=>{const c=el('div','card');c.append(el('b','',n),el('span','',t));return c}));
+  const D=[];for(let i=jours-1;i>=0;i--){const d=new Date();d.setHours(12);d.setDate(d.getDate()-i);D.push(day(d))}plot(D.map(d=>[d,G.filter(e=>day(e.t)===d).length,V.filter(e=>day(e.t)===d).length]));
+  const W={};for(const e of ev){const w=W[key(e)]??={v:0,p:0,dev:new Set,t:0};if(e.k==='v')w.v++;if(e.k==='p')w.p++;w.dev.add(e.dev+(e.cc!=='XX'?' ('+e.cc+')':''));w.t=Math.max(w.t,e.t)}
+  for(const k in comptes)W[k]??={v:0,p:0,dev:new Set,t:comptes[k].maj};
+  const tr=c=>{const r=el('tr');for(const [x,n] of c)r.append(el('td',n?'n':'',x));return r},none=(n,t)=>{const r=el('tr'),d=el('td','dim',t);d.colSpan=n;r.append(d);return r};
+  const o=Object.entries(W).sort((a,b)=>b[1].t-a[1].t).slice(0,100);$('who').replaceChildren(...o.length?o.map(([k,w])=>tr([[name(k)],[[...w.dev].join(', ')],[w.v,1],[w.p,1],[when(w.t)]])):[none(5,'Aucune activité sur cette période.')]);
+  const bars=(id,c)=>{const l=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8),m=Math.max(1,...l.map(x=>x[1]));$(id).replaceChildren(...l.length?l.map(([k,n])=>{const r=el('div','row'),b=el('i');b.style.width=n/m*100+'%';r.append(el('span','',k),b,el('span','',n));return r}):[el('p','dim','Pas encore de partie.')])};
+  const cs={},cl={};for(const e of G){for(const s of e.d.s.length?e.d.s:['*'])cs[STY[s]||'Tous']=(cs[STY[s]||'Tous']||0)+1;cl[LEV[e.d.l]]=(cl[LEV[e.d.l]]||0)+1}bars('sty',cs);bars('lev',cl);
+  $('last').replaceChildren(...G.length?G.slice(-30).reverse().map(e=>{const next=G.find(x=>x.v===e.v&&x.t>e.t)?.t||1/0,f=F.find(x=>x.v===e.v&&x.t>e.t&&x.t<next),d=e.d;return tr([[when(e.t)],[name(key(e))],[[LEV[d.l],d.s.map(s=>STY[s]).join(', ')||'Tous les styles',d.t&&'« '+d.t+' »',d.j+' joueur'+(d.j>1?'s':'')].filter(Boolean).join(' · ')],[f?f.d.b+' / '+f.d.c:'Non terminée',1]])}):[none(4,'Aucune partie sur cette période.')])}
+function plot(D){const p=$('plot'),W=p.clientWidth,H=210,b=26,l=28,m=Math.max(4,...D.map(d=>d[1])),top=Math.ceil(m/4)*4,w=(W-l)/D.length,y=v=>10+(H-b-10)*(1-v/top),N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),tip=el('div');tip.id='tip';tip.hidden=true;s.setAttribute('role','img');s.setAttribute('aria-label','Parties par jour, total '+D.reduce((a,d)=>a+d[1],0));
+  const add=(t,a,x)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;s.append(e);return e},lab=d=>new Date(d+'T12:00').toLocaleDateString('fr-BE',{day:'numeric',month:'short'});
+  for(let i=0;i<=2;i++){const v=top*i/2;add('line',{x1:l,x2:W,y1:y(v),y2:y(v),stroke:'#e3e8ef'});add('text',{x:l-8,y:y(v)+4,'text-anchor':'end'},v)}
+  const step=Math.ceil(D.length/(W/75));D.forEach(([d,n,v],i)=>{const x=l+i*w,bw=Math.min(24,Math.max(2,w-2)),X=x+(w-bw)/2,R=Math.min(4,bw/2),Y=y(n),B=y(0);if(n)add('path',{d:`M${X} ${B}V${Y+R}q0 ${-R} ${R} ${-R}h${bw-2*R}q${R} 0 ${R} ${R}V${B}z`,fill:'#2a78d6'});
+    if((D.length-1-i)%step===0)add('text',{x:Math.min(x+w/2,W-20),y:H-6,'text-anchor':'middle'},lab(d));const h=add('rect',{x,y:0,width:w,height:H-b,fill:'transparent'});h.onpointerenter=h.onpointerdown=()=>{tip.textContent=`${lab(d)} : ${n} partie${n>1?'s':''}, ${v} visite${v>1?'s':''}`;tip.hidden=false;tip.style.left=Math.max(105,Math.min(W-105,x+w/2))+'px';tip.style.top=Math.max(34,Y-8)+'px'};h.onpointerleave=()=>tip.hidden=true});
+  p.replaceChildren(s,tip)}
+load();
+</script></body></html>
