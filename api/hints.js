@@ -31,7 +31,7 @@ Réponds UNIQUEMENT avec un tableau JSON de 3 chaînes.`;
     const txt = (await r.json()).choices?.[0]?.message?.content || '';
     const arr = JSON.parse(txt.slice(txt.indexOf('['), txt.lastIndexOf(']') + 1));
     // Un indice qui contient la réponse est vidé ; l'application met alors un indice de secours.
-    const secrets = [norm(title), norm(artist), ...norm(artist).split(' ').filter(w => w.length > 3), String(year)].filter(Boolean);
+    const secrets = [norm(title), norm(artist), ...(Array.isArray(req.body?.alt) ? req.body.alt : []).slice(0, 8).map(norm), ...norm(artist).split(' ').filter(w => w.length > 3), String(year)].filter(Boolean);
     const hints = [0, 1, 2].map(i => { const h = String(arr[i] || '').trim().slice(0, 220), n = ` ${norm(h)} `; return secrets.some(s => n.includes(` ${s} `)) ? '' : h; });
     res.json({ hints });
   } catch (e) { console.error('Indices indisponibles :', e.message); res.json({ hints: [] }); }

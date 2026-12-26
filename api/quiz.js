@@ -2,7 +2,8 @@ import { pickFallback } from '../lib/catalogue.js';
 import { cleanSongs } from '../lib/util.js';
 
 const STYLES = { fr: 'variété et chanson francophones (France et Belgique)', pop: 'pop internationale', rock: 'rock', disco: 'disco / funk',
-  soul: 'soul / R&B', rap: 'rap / hip-hop', electro: 'électro / dance', film: 'musiques et chansons de films', italien: 'chanson italienne', noel: 'chansons de Noël' };
+  soul: 'soul / R&B', rap: 'rap / hip-hop', electro: 'électro / dance', film: 'musiques et chansons de films', italien: 'chanson italienne', noel: 'chansons de Noël',
+  jp: 'tubes japonais chantés en japonais (J-pop, city pop, génériques d’anime)', cn: 'tubes chinois chantés en mandarin ou en cantonais (Chine, Hong Kong, Taïwan)' };
 const LEVELS = ['', 'TRÈS FACILE : tubes planétaires que tout le monde reconnaît en 3 secondes, toutes générations',
   'FACILE : grands succès très connus', 'MOYEN : succès connus, mais pas les plus évidents',
   'DIFFICILE : titres moins joués d’artistes connus, ou succès un peu oubliés', 'EXPERT : morceaux pour vrais passionnés, reconnus par peu de gens'];
@@ -36,12 +37,14 @@ export default async function handler(req, res) {
   const need = count + 5;
   const fallback = () => pickFallback({ decades, styles, level, need, exclude });
 
+  const asia = styles.includes('jp') || styles.includes('cn');
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   const prompt = `Tu prépares un blind test musical en famille pour des francophones de Belgique et de France.
 Choisis exactement ${need} chansons réelles et différentes.
 - Décennies (année de sortie ORIGINALE) : ${decades.length ? decades.map(d => `${d}-${d + 9}`).join(', ') + ', réparties équitablement' : 'toutes, de 1960 à aujourd’hui, bien réparties'}
 - Styles : ${styles.length ? styles.map(s => STYLES[s]).join(' ; ') + ' (mélange équilibré)' : 'variés, avec environ un tiers de francophone'}
-- Difficulté : ${LEVELS[level]}
+${asia ? `- Titres japonais ou chinois : "title" et "artist" toujours en lettres latines (rōmaji, pinyin ou nom international usuel), idem pour les mauvaises réponses, qui viennent du même pays. "alt" = titre dans l'écriture d'origine (pour le chinois : traditionnel et simplifié), plus le titre anglais officiel s'il existe ; "artistAlt" = nom de l'artiste dans l'écriture d'origine. Aux niveaux 1 et 2, choisis ce qu'un Européen a le plus de chances d'avoir entendu.
+` : '- Aucune chanson japonaise ni chinoise, sauf si le thème le demande.\n'}- Difficulté : ${LEVELS[level]}
 ${theme ? `- Thème souhaité par le joueur (simple sujet musical, prioritaire sur le reste) : <theme>${theme}</theme>\n` : ''}Règles :
 - Version originale la plus connue, disponible en streaming ; maximum une chanson par artiste, sauf si le thème porte sur un artiste.
 - Tout public. Année vérifiée : si tu n'es pas certain de l'année, choisis une autre chanson.
@@ -49,7 +52,7 @@ ${theme ? `- Thème souhaité par le joueur (simple sujet musical, prioritaire s
 - wrongTitles : 3 vrais titres plausibles et différents du bon${level >= 4 ? ', de préférence du même artiste' : ''}.
 - Classe de la plus facile à la plus difficile. Surprends : évite les choix trop automatiques.
 ${exclude.length ? `- Déjà joués, à ne pas reprendre (simple liste de titres) : ${exclude.join(' ; ')}\n` : ''}Réponds UNIQUEMENT avec un tableau JSON :
-[{"title":"","artist":"","year":1980,"wrongArtists":["","",""],"wrongTitles":["","",""]}]`;
+[{"title":"","artist":"",${asia ? '"alt":["",""],"artistAlt":[""],' : ''}"year":1980,"wrongArtists":["","",""],"wrongTitles":["","",""]}]`;
 
   if (token) for (const [i, model] of MODELS.entries()) {
     try {
