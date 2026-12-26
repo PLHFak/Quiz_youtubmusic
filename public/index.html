@@ -154,7 +154,7 @@ dialog .rank{margin:10px 0 14px}.stack{display:grid;gap:9px}.stack a{display:gri
   <button class="disc" id="disc" aria-label="Réécouter l'extrait"></button>
   <p id="ask"></p><div class="ans" id="ans"></div>
   <div id="hz"><div class="hb" id="hb"></div><div id="ht" role="status"></div></div>
-  <div id="rev" hidden><div class="now"><button class="cov" id="cvb" aria-label="Pause ou lecture">🎵<img id="cov" alt="" hidden><b id="pp"></b></button><p id="who" role="status"></p></div><div class="card"><p class="lbl">Qui a trouvé ?</p><div class="pl" id="pl"></div></div><div class="stick" style="margin-top:0"><button class="go" id="next">Suivant</button></div><a class="alt yt" id="yt" target="_blank" rel="noopener">Écouter sur YouTube Music</a></div>
+  <div id="rev" hidden><div class="now"><button class="cov" id="cvb" aria-label="Pause ou lecture">🎵<img id="cov" alt="" hidden><b id="pp"></b></button><p id="who" role="status"></p></div><div class="card"><p class="lbl">Qui a trouvé ?</p><div class="pl" id="pl"></div></div><div class="stick" style="margin-top:0"><button class="go" id="next">Suivant</button></div><p class="lbl" style="margin:6px 0 0">Écouter en entier</p><div class="pair" style="margin-top:0"><a class="alt yt" id="yt2" target="_blank" rel="noopener">YouTube</a><a class="alt yt" id="yt" target="_blank" rel="noopener">YouTube Music</a></div></div>
   </div><aside id="side" class="card"><h2>Premier à 15</h2><ul class="rank" id="rk3"></ul></aside>
 </section>
 <section id="end" hidden>
@@ -348,8 +348,8 @@ function answer(o,ask){const g=G,q=g.q;if(g.done)return;g.done=true;const ok=o==
   $('game').classList.add('done');$('hz').hidden=true;found();$('sec').textContent='';if(q.cover){$('cov').src=q.cover;$('cov').alt='Pochette : '+q.title;$('cov').hidden=false}
   const s=document.createElement('strong');s.textContent=q.title;
   const st=el('span','res'+(ok||ask?'':' no'),ok?'Bonne réponse':ask?'La réponse':o===null?'Temps écoulé':'Raté, pas « '+o+' »');$('who').replaceChildren(st,s,orig(q)?el('span','or',orig(q)):'',q.artist+', '+q.year);
-  $('yt').href=ytm({...q,orig:orig(q)});$('rev').hidden=false;scrollTo(0,0)}
-$('yt').onclick=()=>au.pause();
+  const full=ytm({...q,orig:orig(q)});$('yt').href=full;$('yt2').href=full.replace('music.youtube.com/search?q=','www.youtube.com/results?search_query=');$('rev').hidden=false;scrollTo(0,0)}
+$('yt').onclick=$('yt2').onclick=()=>au.pause();
 $('next').onclick=()=>{unlock();$('next').textContent='Chargement…';ask()};
 function finish(){au.pause();const g=G,n=g.log.filter(x=>x.ok).length;ranks();show('end');
   $('sum').textContent=n+' bonne'+(n>1?'s':'')+' réponse'+(n>1?'s':'')+' sur '+g.log.length;
