@@ -17,4 +17,4 @@ Quitter l'application Elgato, ouvrir le site dans Chrome, puis « Connecter le S
 
 ## Règles
 
-Premier à 15 points (`GOAL`). Les joueurs sont dans `PL`, dans `public/index.html`. Trois indices par morceau : `api/hints.js`.
+Premier à 15 points (`GOAL`). De 1 à 8 joueurs, modifiables dans l'application (« Scores et joueurs »). Trois indices par morceau : `api/hints.js`.
